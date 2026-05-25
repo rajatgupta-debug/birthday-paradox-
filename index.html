@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Birthday Paradox · RML</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#1A1A1A; --bg:#fff;
+  --yellow:#F5C842; --mint:#2EB39E; --mint-bg:#E6F7F4;
+  --peach:#FF6B6B; --peach-bg:#FFF0F0;
+  --sky:#4DAAFF; --sky-bg:#EEF6FF;
+  --orange:#F99B4E;
+  --text:#1A1A1A; --text-2:#555; --text-3:#999;
+  --shadow:3px 3px 0 var(--ink); --shadow-sm:2px 2px 0 var(--ink);
+  --fd:'Sora',sans-serif; --fb:'Inter',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{font-family:var(--fb);background:#fff;color:var(--text);min-height:100dvh;
+  background-image:linear-gradient(rgba(0,0,0,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,0.03) 1px,transparent 1px);
+  background-size:32px 32px;}
+
+#hdr{position:sticky;top:0;z-index:100;background:#fff;border-bottom:2px solid var(--ink);
+  padding:12px 20px;display:flex;align-items:center;justify-content:space-between;background-image:none;}
+.hdr-brand{font-family:var(--fd);font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px;}
+.hdr-pill{background:var(--ink);color:#fff;font-family:var(--fd);font-size:11px;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;padding:3px 10px;}
+#step-ind{font-family:var(--fd);font-size:12px;font-weight:700;color:var(--text-3);letter-spacing:1px;}
+
+.main{max-width:600px;margin:0 auto;padding:28px 20px 80px;}
+.eyebrow{font-family:var(--fd);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-3);margin-bottom:8px;}
+.title{font-family:var(--fd);font-size:clamp(22px,5.5vw,28px);font-weight:800;color:var(--text);margin-bottom:16px;line-height:1.2;}
+.body{font-family:var(--fb);font-size:15px;font-weight:500;line-height:1.6;color:var(--text-2);margin-bottom:16px;}
+.prompt{font-family:var(--fd);font-size:clamp(16px,4.2vw,19px);font-weight:700;margin-bottom:14px;line-height:1.3;
+  padding-left:14px;border-left:4px solid var(--yellow);}
+
+.chip{padding:14px 18px;font-family:var(--fd);font-size:15px;font-weight:700;
+  border:2px solid var(--ink);background:#fff;box-shadow:var(--shadow-sm);cursor:pointer;
+  text-align:left;user-select:none;-webkit-tap-highlight-color:transparent;width:100%;
+  display:block;margin-bottom:10px;transition:transform .08s,box-shadow .08s;}
+.chip:last-child{margin-bottom:0;}
+.chip:active:not(:disabled){transform:translate(2px,2px);box-shadow:none;}
+.chip.selected{background:var(--yellow);}
+.chip.correct{background:var(--mint);color:#fff;border-color:var(--mint);}
+.chip.wrong{background:var(--peach-bg);border-color:var(--peach);animation:shake .35s;}
+.chip:disabled{cursor:not-allowed;opacity:.7;}
+.chips{display:flex;flex-direction:column;gap:0;margin:14px 0;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.fb{font-family:var(--fd);font-size:14px;font-weight:700;padding:12px 16px;margin-top:12px;
+  border:2px solid var(--mint);background:var(--mint-bg);color:var(--mint);display:none;line-height:1.5;}
+.fb.wrong-fb{border-color:var(--peach);background:var(--peach-bg);color:var(--peach);}
+.fb.show{display:block;}
+
+.btn{display:block;width:100%;padding:16px;font-family:var(--fd);font-size:16px;font-weight:800;
+  background:var(--yellow);border:2px solid var(--ink);box-shadow:var(--shadow);cursor:pointer;
+  margin-top:20px;-webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .08s;
+  text-align:center;}
+.btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:none;}
+.btn:disabled{background:#E8E8E8;color:var(--text-3);cursor:not-allowed;box-shadow:var(--shadow-sm);}
+
+.vis-area{border:2px solid var(--ink);box-shadow:var(--shadow);background:#F8F8F6;
+  margin-bottom:14px;overflow:hidden;padding:20px;text-align:center;}
+
+.callout{border:2px solid var(--ink);box-shadow:var(--shadow-sm);padding:16px 18px;margin:14px 0;
+  background:#fff;font-family:var(--fd);font-size:15px;font-weight:700;line-height:1.6;}
+.callout strong{font-weight:800;}
+.callout.dark{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+.big-num{font-family:var(--fd);font-size:clamp(40px,11vw,56px);font-weight:800;line-height:1;}
+.big-num-sub{font-family:var(--fd);font-size:14px;font-weight:700;color:var(--text-3);margin-top:6px;}
+
+.fraction-chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-family:var(--fd);font-weight:800;
+  font-size:16px;margin:14px 0;padding:14px;border:2px solid var(--ink);background:#fff;box-shadow:var(--shadow-sm);}
+.frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1;}
+.frac-top{border-bottom:2px solid var(--ink);padding:2px 6px;min-width:32px;text-align:center;}
+.frac-bot{padding:2px 6px;min-width:32px;text-align:center;}
+.frac-blank .frac-top,.frac-blank .frac-bot{color:var(--yellow);border-color:var(--yellow);}
+.frac-op{font-size:18px;padding:0 2px;}
+.frac-eq{font-size:18px;padding:0 4px;}
+.frac-result{font-size:18px;color:var(--mint);font-weight:800;}
+
+.slider-block{border:2px solid var(--ink);padding:16px 18px;margin-bottom:12px;background:#fff;box-shadow:var(--shadow-sm);}
+.slider-label{font-family:var(--fd);font-size:14px;font-weight:800;white-space:nowrap;min-width:40px;}
+.slider-row{display:flex;align-items:center;gap:12px;}
+input[type="range"]{flex:1;accent-color:var(--yellow);cursor:pointer;height:28px;}
+
+.pill-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;}
+.pill{background:#fff;border:2px solid var(--ink);padding:14px;text-align:center;box-shadow:var(--shadow-sm);}
+.pill .p-label{font-family:var(--fd);font-size:11px;color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.pill .p-val{font-family:var(--fd);font-size:22px;font-weight:800;}
+.pill .p-sub{font-size:11px;color:var(--text-2);margin-top:3px;font-weight:600;}
+.pill.mint{background:var(--mint-bg);} .pill.mint .p-val{color:var(--mint);}
+.pill.peach .p-val{color:var(--peach);}
+.pill.sky{background:var(--sky-bg);} .pill.sky .p-val{color:var(--sky);}
+
+.guess-pill{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--ink);padding:8px 16px;
+  margin-bottom:14px;font-family:var(--fd);font-size:14px;font-weight:700;background:var(--yellow);box-shadow:var(--shadow-sm);}
+.guess-pill .lbl{font-size:10px;letter-spacing:1px;text-transform:uppercase;}
+
+.zone-btn{padding:12px 16px;border:2px solid var(--ink);background:#fff;
+  font-family:var(--fd);font-size:13px;font-weight:700;cursor:pointer;text-align:center;
+  box-shadow:var(--shadow-sm);-webkit-tap-highlight-color:transparent;
+  transition:transform .08s,box-shadow .08s;width:100%;display:block;margin-bottom:10px;}
+.zone-btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:none;}
+.zone-btn.tapped{background:var(--mint);color:#fff;border-color:var(--mint);cursor:default;box-shadow:none;}
+.zone-btn:disabled{opacity:.6;cursor:not-allowed;}
+
+.reveal-card{border:2px solid var(--ink);padding:12px 14px;margin-top:10px;display:none;background:#fff;box-shadow:var(--shadow-sm);}
+.reveal-card.show{display:block;animation:slideDown .25s ease;}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+.dark-card{background:var(--ink);color:#fff;border:2px solid var(--ink);box-shadow:var(--shadow);
+  padding:24px;margin:14px 0;}
+.dark-card .dc-label{font-family:var(--fd);font-size:10px;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;opacity:.5;margin-bottom:12px;}
+.dark-card .dc-pair{margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.15);}
+.dark-card .dc-pair:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none;}
+.dark-card .dc-name{font-family:var(--fd);font-size:16px;font-weight:800;}
+.dark-card .dc-date{font-family:var(--fd);font-size:14px;font-weight:700;color:var(--yellow);margin-top:2px;}
+.dark-card .dc-note{font-family:var(--fb);font-size:13px;opacity:.6;margin-top:8px;font-weight:500;}
+
+.prob-table{width:100%;border-collapse:collapse;margin:14px 0;font-family:var(--fd);font-size:14px;}
+.prob-table th{text-align:left;font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;
+  letter-spacing:1px;padding:8px 12px;border-bottom:2px solid var(--ink);}
+.prob-table td{padding:10px 12px;border-bottom:1px solid #eee;font-weight:700;}
+.prob-table tr.hl-yellow{background:rgba(245,200,66,.15);}
+.prob-table tr.hl-mint{background:var(--mint-bg);}
+.prob-table tr.hl-peach{background:var(--peach-bg);}
+.prob-table .tag{font-size:11px;font-weight:700;color:var(--text-3);margin-left:6px;}
+
+.compare-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;}
+.compare-col{border:2px solid var(--ink);padding:16px;text-align:center;box-shadow:var(--shadow-sm);}
+.compare-col .cc-label{font-family:var(--fd);font-size:10px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;margin-bottom:6px;}
+.compare-col .cc-val{font-family:var(--fd);font-size:20px;font-weight:800;}
+.compare-col.sky{background:var(--sky-bg);} .compare-col.sky .cc-label{color:var(--sky);}
+.compare-col.orange{background:rgba(249,155,78,.12);} .compare-col.orange .cc-label{color:var(--orange);}
+
+.counter{font-family:var(--fd);font-size:14px;font-weight:700;color:var(--text-3);margin-bottom:10px;}
+
+.sim-bar-wrap{position:relative;height:44px;border:2px solid var(--ink);background:#F5F5F5;margin-bottom:6px;}
+.sim-bar-fill{height:100%;background:var(--sky);transition:width .15s;}
+.sim-bar-mark{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.4;}
+.sim-bar-mark-label{position:absolute;top:-18px;font-family:var(--fd);font-size:10px;font-weight:700;
+  color:var(--text-3);transform:translateX(-50%);white-space:nowrap;}
+.sim-dots{display:flex;flex-wrap:wrap;gap:3px;margin:10px 0;min-height:20px;}
+.sim-dot{width:10px;height:10px;border-radius:50%;background:var(--ink);transition:all .15s;}
+
+.nav-row{margin-top:20px;}
+
+.try-card{border:2px dashed var(--ink);padding:20px;margin:14px 0;background:rgba(245,200,66,.1);text-align:center;}
+.try-card .tc-emoji{font-size:32px;margin-bottom:8px;}
+.try-card .tc-title{font-family:var(--fd);font-size:16px;font-weight:800;margin-bottom:8px;}
+.try-card .tc-body{font-family:var(--fb);font-size:14px;font-weight:500;color:var(--text-2);line-height:1.5;}
+
+.scenario-card{border:2px solid var(--ink);padding:20px;margin-bottom:14px;box-shadow:var(--shadow-sm);}
+.sc-label{font-family:var(--fd);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-3);margin-bottom:6px;}
+.sc-q{font-family:var(--fd);font-size:16px;font-weight:800;color:var(--text);margin-bottom:14px;line-height:1.35;}
+.sc-score{text-align:right;font-family:var(--fd);font-size:13px;font-weight:700;color:var(--text-3);margin-bottom:12px;}
+
+/* V2 NEW CSS */
+.day-grid{display:flex;flex-wrap:wrap;gap:2px;margin:10px 0;}
+.day-dot{width:7px;height:7px;}
+.day-dot.open{background:var(--yellow);}
+.day-dot.taken{background:#ccc;}
+.day-dot.safe{background:var(--mint);}
+.day-dot.danger{background:var(--peach);}
+
+.num-palette{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}
+.num-chip{padding:12px 20px;font-family:var(--fd);font-size:16px;font-weight:800;
+  border:2px solid var(--ink);background:#fff;box-shadow:var(--shadow-sm);cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .08s;}
+.num-chip:active:not(:disabled){transform:translate(2px,2px);box-shadow:none;}
+.num-chip.placed{background:var(--mint);color:#fff;border-color:var(--mint);}
+.num-chip:disabled{opacity:.6;cursor:not-allowed;}
+
+.big-frac{display:flex;flex-direction:column;align-items:center;
+  font-family:var(--fd);font-weight:800;font-size:clamp(14px,3.5vw,17px);
+  padding:16px;border:2px solid var(--ink);background:#fff;box-shadow:var(--shadow-sm);
+  margin:14px 0;width:100%;text-align:center;}
+.big-frac-num,.big-frac-den{padding:6px 8px;}
+.big-frac-line{width:90%;height:2px;background:var(--ink);margin:4px 0;}
+.big-frac-res{font-family:var(--fd);font-size:20px;font-weight:800;color:var(--mint);
+  text-align:center;margin-top:10px;}
+.frac-blank{display:inline-block;min-width:36px;text-align:center;padding:2px 6px;
+  border-bottom:2px dashed var(--yellow);color:var(--yellow);}
+.frac-blank.active{animation:pulse 1.5s infinite;}
+.frac-filled{display:inline-block;min-width:36px;text-align:center;padding:2px 6px;color:var(--mint);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes popIn{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.pop-in{animation:popIn .5s ease;}
+.num-chip.wrong{background:var(--peach-bg);border-color:var(--peach);animation:shake .35s;}
+.combo-row{display:flex;justify-content:center;gap:8px;margin:12px 0;font-family:var(--fd);font-size:clamp(22px,6vw,30px);font-weight:800;}
+.chip-group{display:flex;flex-direction:column;gap:0;margin:14px 0;}
+</style>
+</head>
+<body>
+
+<header id="hdr">
+  <div class="hdr-brand"><span>🎂</span><span>Birthday Paradox</span><div class="hdr-pill">RML</div></div>
+  <div id="step-ind">1 / 31</div>
+</header>
+
+<main class="main">
+  <div id="fc"></div>
+</main>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   GLOBALS
+   ═══════════════════════════════════════════════════════════ */
+var current=0, guess='', wrongCounts={}, TOTAL_FRAMES=38;
+var dotSel=[], foundPairs={4:[],5:[]}, foundTrios={4:[],5:[]}, foundQuads={5:[]};
+var dotN=4, dotMode='pair';
+var fracState={};
+var wmPhase=0, wmWrong=0;
+var simPhase=0;
+var explPhase=0;
+
+var PTS={
+  4:[{x:60,y:55},{x:180,y:55},{x:180,y:145},{x:60,y:145}],
+  5:[]
+};
+(function(){
+  var cx=120,cy=120,r=80;
+  for(var i=0;i<5;i++){
+    var a=-Math.PI/2+2*Math.PI*i/5;
+    PTS[5].push({x:Math.round(cx+r*Math.cos(a)),y:Math.round(cy+r*Math.sin(a))});
+  }
+})();
+var LABELS='ABCDE';
+var ALL_P={
+  4:[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]],
+  5:[[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]]
+};
+var ALL_T={
+  4:[[0,1,2],[0,1,3],[0,2,3],[1,2,3]],
+  5:[[0,1,2],[0,1,3],[0,1,4],[0,2,3],[0,2,4],[0,3,4],[1,2,3],[1,2,4],[1,3,4],[2,3,4]]
+};
+var ALL_Q={5:[[0,1,2,3],[0,1,2,4],[0,1,3,4],[0,2,3,4],[1,2,3,4]]};
+
+/* ═══════════════════════════════════════════════════════════
+   UTILITY FUNCTIONS
+   ═══════════════════════════════════════════════════════════ */
+function show(id){var e=document.getElementById(id);if(e)e.classList.add('show');}
+function hide(id){var e=document.getElementById(id);if(e)e.classList.remove('show');}
+function showEl(id){var e=document.getElementById(id);if(e)e.style.display='block';}
+function hideEl(id){var e=document.getElementById(id);if(e)e.style.display='none';}
+function enableBtn(id){var e=document.getElementById(id);if(e)e.disabled=false;}
+
+/* MCQ system */
+function mcq(id,opts,correctIdx,fbOk,fbWrong){
+  wrongCounts[id]=0;
+  var h='<div class="chips">';
+  for(var i=0;i<opts.length;i++){
+    h+='<button class="chip" id="o-'+id+'-'+i+'" onclick="pickMcq(\''+id+'\','+i+','+correctIdx+')">'+opts[i]+'</button>';
+  }
+  h+='</div>';
+  h+='<div class="fb" id="fb-'+id+'">'+fbOk+'</div>';
+  h+='<div class="fb wrong-fb" id="fbw-'+id+'">'+(fbWrong||'Not quite.')+'</div>';
+  return h;
+}
+
+function pickMcq(id,picked,correct){
+  var el=document.getElementById('o-'+id+'-'+picked);
+  if(!el||el.disabled)return;
+  if(picked===correct){
+    document.querySelectorAll('[id^="o-'+id+'-"]').forEach(function(b){b.disabled=true;});
+    el.classList.add('correct');
+    show('fb-'+id);hide('fbw-'+id);
+    var btn=document.getElementById('btn-'+id);
+    if(btn)btn.disabled=false;
+    var cb=window['after_'+id];
+    if(cb)cb();
+  } else {
+    wrongCounts[id]=(wrongCounts[id]||0)+1;
+    el.classList.add('wrong');el.disabled=true;
+    show('fbw-'+id);
+    if(wrongCounts[id]>=2){
+      document.querySelectorAll('[id^="o-'+id+'-"]').forEach(function(b){b.disabled=true;});
+      document.getElementById('o-'+id+'-'+correct).classList.add('correct');
+      show('fb-'+id);
+      var btn=document.getElementById('btn-'+id);
+      if(btn)btn.disabled=false;
+      var cb=window['after_'+id];
+      if(cb)cb();
+    }
+  }
+}
+
+/* Day grid helper */
+function dayGrid(taken){
+  var h='<div class="day-grid">';
+  for(var i=0;i<365;i++) h+='<div class="day-dot '+(i<taken?'taken':'open')+'"></div>';
+  return h+'</div>';
+}
+
+/* Number palette */
+function palette(id,options){
+  var h='<div class="num-palette">';
+  for(var i=0;i<options.length;i++){
+    h+='<button class="num-chip" id="nc-'+id+'-'+options[i]+'" onclick="tapFrac(\''+id+'\','+options[i]+')">'+options[i]+'</button>';
+  }
+  h+='</div>';
+  return h;
+}
+
+/* Fraction display with blanks */
+function fracDisp(id,numTerms,denTerms){
+  var h='<div class="big-frac" id="bf-'+id+'">';
+  h+='<div class="big-frac-num">';
+  for(var i=0;i<numTerms.length;i++){
+    if(i>0) h+=' &times; ';
+    if(numTerms[i]==='?') h+='<span class="frac-blank'+(i===numTerms.length-1?' active':'')+'" id="bn-'+id+'">?</span>';
+    else h+='<span>'+numTerms[i]+'</span>';
+  }
+  h+='</div><div class="big-frac-line"></div><div class="big-frac-den">';
+  for(var i=0;i<denTerms.length;i++){
+    if(i>0) h+=' &times; ';
+    if(denTerms[i]==='?') h+='<span class="frac-blank" id="bd-'+id+'">?</span>';
+    else h+='<span>'+denTerms[i]+'</span>';
+  }
+  h+='</div></div>';
+  return h;
+}
+
+/* Init fraction state */
+function initFrac(id,numCorrect,denCorrect,hintNum,hintDen){
+  fracState[id]={nc:numCorrect,dc:denCorrect,phase:'num',wrong:0,hn:hintNum||'',hd:hintDen||''};
+}
+
+/* Tap fraction number */
+function tapFrac(id,val){
+  var st=fracState[id]; if(!st)return;
+  if(st.phase==='num'){
+    if(val===st.nc){
+      var bn=document.getElementById('bn-'+id);
+      if(bn){bn.textContent=val;bn.className='frac-filled';}
+      var chip=document.getElementById('nc-'+id+'-'+val);
+      if(chip)chip.classList.add('placed');
+      st.phase='den'; st.wrong=0;
+      var bd=document.getElementById('bd-'+id);
+      if(bd)bd.classList.add('active');
+      var q2el=document.getElementById(id+'-q2');
+      if(q2el)q2el.style.display='block';
+      document.querySelectorAll('[id^="nc-'+id+'-"]').forEach(function(c){c.disabled=false;c.classList.remove('placed','wrong');});
+    } else {
+      st.wrong++;
+      var chip=document.getElementById('nc-'+id+'-'+val);
+      if(chip){chip.classList.add('wrong');chip.disabled=true;setTimeout(function(){chip.classList.remove('wrong');},400);}
+      var hw=document.getElementById('hint-'+id);
+      if(hw){hw.textContent=st.hn;hw.style.display='block';}
+      if(st.wrong>=2){
+        var bn=document.getElementById('bn-'+id);
+        if(bn){bn.textContent=st.nc;bn.className='frac-filled';}
+        st.phase='den'; st.wrong=0;
+        var bd=document.getElementById('bd-'+id);
+        if(bd)bd.classList.add('active');
+        document.querySelectorAll('[id^="nc-'+id+'-"]').forEach(function(c){c.disabled=false;c.classList.remove('placed','wrong');});
+      }
+    }
+  } else if(st.phase==='den'){
+    if(val===st.dc){
+      var bd=document.getElementById('bd-'+id);
+      if(bd){bd.textContent=val;bd.className='frac-filled';}
+      // Disable all chips
+      document.querySelectorAll('[id^="nc-'+id+'-"]').forEach(function(c){c.disabled=true;});
+      st.phase='done';
+      showEl(id+'-result');
+      enableBtn('btn-'+id);
+      var hw=document.getElementById('hint-'+id);
+      if(hw)hw.style.display='none';
+      var cb=window['after_frac_'+id];
+      if(cb)cb();
+    } else {
+      st.wrong++;
+      var chip=document.getElementById('nc-'+id+'-'+val);
+      if(chip){chip.classList.add('wrong');chip.disabled=true;setTimeout(function(){chip.classList.remove('wrong');},400);}
+      var hw=document.getElementById('hint-'+id);
+      if(hw){hw.textContent=st.hd;hw.style.display='block';}
+      if(st.wrong>=2){
+        var bd=document.getElementById('bd-'+id);
+        if(bd){bd.textContent=st.dc;bd.className='frac-filled';}
+        document.querySelectorAll('[id^="nc-'+id+'-"]').forEach(function(c){c.disabled=true;});
+        st.phase='done';
+        showEl(id+'-result');
+        enableBtn('btn-'+id);
+        var cb=window['after_frac_'+id];
+        if(cb)cb();
+      }
+    }
+  }
+}
+
+/* Dot tap system */
+function tapDot(idx){
+  var si=dotSel.indexOf(idx);
+  if(si>-1){dotSel.splice(si,1);renderDots();return;}
+  dotSel.push(idx);
+  if(dotMode==='pair'&&dotSel.length===2){
+    var p=[Math.min(dotSel[0],dotSel[1]),Math.max(dotSel[0],dotSel[1])];
+    var exists=false;
+    for(var i=0;i<foundPairs[dotN].length;i++){
+      if(foundPairs[dotN][i][0]===p[0]&&foundPairs[dotN][i][1]===p[1]){exists=true;break;}
+    }
+    if(!exists) foundPairs[dotN].push(p);
+    dotSel=[];
+  }
+  if(dotMode==='trio'&&dotSel.length===3){
+    var t=dotSel.slice().sort(function(a,b){return a-b;});
+    var exists=false;
+    for(var i=0;i<foundTrios[dotN].length;i++){
+      var ft=foundTrios[dotN][i];
+      if(ft[0]===t[0]&&ft[1]===t[1]&&ft[2]===t[2]){exists=true;break;}
+    }
+    if(!exists) foundTrios[dotN].push(t);
+    dotSel=[];
+  }
+  if(dotMode==='quad'&&dotSel.length===4){
+    var q=dotSel.slice().sort(function(a,b){return a-b;});
+    var exists=false;
+    for(var i=0;i<foundQuads[dotN].length;i++){
+      var fq=foundQuads[dotN][i];
+      if(fq[0]===q[0]&&fq[1]===q[1]&&fq[2]===q[2]&&fq[3]===q[3]){exists=true;break;}
+    }
+    if(!exists) foundQuads[dotN].push(q);
+    dotSel=[];
+  }
+  renderDots();
+}
+
+function renderDots(){
+  var svgId=dotMode==='pair'?'svg-p'+dotN:(dotMode==='trio'?'svg-t'+dotN:'svg-q'+dotN);
+  var svg=document.getElementById(svgId);
+  if(!svg)return;
+  var pts=PTS[dotN];
+  var h='';
+
+  if(dotMode==='pair'){
+    for(var i=0;i<foundPairs[dotN].length;i++){
+      var p=foundPairs[dotN][i];
+      h+='<line x1="'+pts[p[0]].x+'" y1="'+pts[p[0]].y+'" x2="'+pts[p[1]].x+'" y2="'+pts[p[1]].y+'" stroke="var(--sky)" stroke-width="2" opacity="0.6"/>';
+    }
+  }
+  if(dotMode==='trio'){
+    var cols=['rgba(77,170,255,0.2)','rgba(46,179,158,0.2)','rgba(249,155,78,0.2)','rgba(255,107,107,0.2)',
+             'rgba(77,170,255,0.17)','rgba(46,179,158,0.17)','rgba(249,155,78,0.17)','rgba(255,107,107,0.17)',
+             'rgba(77,170,255,0.14)','rgba(46,179,158,0.14)'];
+    for(var i=0;i<foundTrios[dotN].length;i++){
+      var t=foundTrios[dotN][i];
+      h+='<polygon points="'+pts[t[0]].x+','+pts[t[0]].y+' '+pts[t[1]].x+','+pts[t[1]].y+' '+pts[t[2]].x+','+pts[t[2]].y+'" fill="'+(cols[i]||'rgba(100,100,100,0.15)')+'" stroke="var(--ink)" stroke-width="1" opacity="0.8"/>';
+    }
+  }
+  if(dotMode==='quad'){
+    var qcols=['rgba(77,170,255,0.2)','rgba(46,179,158,0.2)','rgba(249,155,78,0.2)','rgba(255,107,107,0.2)','rgba(245,200,66,0.2)'];
+    for(var i=0;i<foundQuads[dotN].length;i++){
+      var q=foundQuads[dotN][i];
+      h+='<polygon points="'+pts[q[0]].x+','+pts[q[0]].y+' '+pts[q[1]].x+','+pts[q[1]].y+' '+pts[q[2]].x+','+pts[q[2]].y+' '+pts[q[3]].x+','+pts[q[3]].y+'" fill="'+(qcols[i]||'rgba(100,100,100,0.15)')+'" stroke="var(--ink)" stroke-width="1" opacity="0.8"/>';
+    }
+  }
+
+  for(var i=0;i<dotN;i++){
+    var isSel=dotSel.indexOf(i)>-1;
+    if(isSel) h+='<circle cx="'+pts[i].x+'" cy="'+pts[i].y+'" r="24" fill="none" stroke="var(--yellow)" stroke-width="3"/>';
+    h+='<circle cx="'+pts[i].x+'" cy="'+pts[i].y+'" r="20" fill="var(--ink)" style="cursor:pointer;" onclick="tapDot('+i+')"/>';
+    h+='<text x="'+pts[i].x+'" y="'+(pts[i].y+6)+'" text-anchor="middle" font-family="Sora" font-size="14" font-weight="700" fill="#fff" style="pointer-events:none;">'+LABELS[i]+'</text>';
+  }
+  svg.innerHTML=h;
+
+  var countEl=document.getElementById('count-'+dotMode+'-'+dotN);
+  if(countEl){
+    var found=dotMode==='pair'?foundPairs[dotN].length:(dotMode==='trio'?foundTrios[dotN].length:foundQuads[dotN].length);
+    countEl.textContent=(dotMode==='pair'?'Pairs: ':(dotMode==='trio'?'Trios: ':'Quartets: '))+found;
+  }
+
+  var total=dotMode==='pair'?ALL_P[dotN].length:(dotMode==='trio'?ALL_T[dotN].length:ALL_Q[dotN].length);
+  var found2=dotMode==='pair'?foundPairs[dotN].length:(dotMode==='trio'?foundTrios[dotN].length:foundQuads[dotN].length);
+  if(found2>=total){
+    var cta=document.getElementById('btn-dots-'+dotMode+'-'+dotN);
+    if(cta)cta.disabled=false;
+  }
+
+  if(dotMode==='pair'&&dotN===5){
+    var revBtn=document.getElementById('reveal-pairs-5');
+    if(revBtn&&foundPairs[5].length>=4) revBtn.style.display='block';
+  }
+  if(dotMode==='trio'&&dotN===5){
+    var revBtn=document.getElementById('reveal-trios-5');
+    if(revBtn&&foundTrios[5].length>=4) revBtn.style.display='block';
+  }
+  if(dotMode==='quad'&&dotN===5){
+    var revBtn=document.getElementById('reveal-quads-5');
+    if(revBtn&&foundQuads[5].length>=2) revBtn.style.display='block';
+  }
+}
+
+function revealPairs5(){
+  foundPairs[5]=ALL_P[5].slice();
+  var btn=document.getElementById('reveal-pairs-5');
+  if(btn){btn.classList.add('tapped');btn.disabled=true;}
+  renderDots();
+}
+
+function revealTrios5(){
+  foundTrios[5]=ALL_T[5].slice();
+  var btn=document.getElementById('reveal-trios-5');
+  if(btn){btn.classList.add('tapped');btn.disabled=true;}
+  renderDots();
+}
+
+function revealQuads5(){
+  foundQuads[5]=ALL_Q[5].slice();
+  var btn=document.getElementById('reveal-quads-5');
+  if(btn){btn.classList.add('tapped');btn.disabled=true;}
+  renderDots();
+}
+
+/* Probability calc */
+function calcProb(n){
+  var p=1;
+  for(var i=1;i<n;i++) p*=(365-i)/365;
+  return 1-p;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SIMULATION (F16)
+   ═══════════════════════════════════════════════════════════ */
+function initSim(){
+  var sl=document.getElementById('sim-slider');
+  if(sl){sl.value=2;onSim();}
+}
+function onSim(){
+  var sl=document.getElementById('sim-slider');
+  if(!sl)return;
+  var n=parseInt(sl.value);
+  var prob=calcProb(n);
+  var pct=(prob*100).toFixed(1);
+
+  var fill=document.getElementById('sim-fill');
+  if(fill)fill.style.width=pct+'%';
+
+  var valEl=document.getElementById('sim-val');
+  if(valEl)valEl.textContent=n+' people';
+
+  var pctEl=document.getElementById('sim-pct');
+  if(pctEl)pctEl.textContent=pct+'%';
+
+  var dotsEl=document.getElementById('sim-dots-area');
+  if(dotsEl){
+    var d='';
+    for(var i=0;i<n;i++) d+='<div class="sim-dot" style="background:'+(i<2?'var(--sky)':'var(--ink)')+'"></div>';
+    dotsEl.innerHTML=d;
+  }
+
+  /* milestone callouts */
+  var m23=document.getElementById('milestone-23');
+  var m70=document.getElementById('milestone-70');
+
+  if(m23)m23.style.display=n>=23?'block':'none';
+  if(m70) m70.style.display=n>=70?'block':'none';
+  if(n>=45) enableBtn('btn-sim');
+
+  /* Big reveal at 45 */
+  var reveal=document.getElementById('sim-reveal');
+  if(reveal){
+    if(n>=45){
+      reveal.style.display='block';
+      reveal.innerHTML='<div class="pop-in" style="text-align:center;padding:20px 0;">'
+        +'<div style="font-family:var(--fd);font-size:clamp(40px,11vw,56px);font-weight:800;color:var(--mint);">94.1%</div>'
+        +'<div style="font-family:var(--fd);font-size:14px;font-weight:700;color:var(--text-3);margin-top:6px;">Your guess: '+guess+'</div>'
+        +'</div>';
+    } else {
+      reveal.style.display='none';
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   WHY MULTIPLY + COMBOS HELPERS
+   ═══════════════════════════════════════════════════════════ */
+function wmAdv(){
+  wmPhase++;
+  go(19);
+}
+function tapWm(val){
+  if(val===364){
+    document.querySelectorAll('[id^="nc-wm-"]').forEach(function(c){c.disabled=true;});
+    var placed=document.getElementById('nc-wm-364');
+    if(placed)placed.classList.add('placed');
+    var safe=document.getElementById('wm-safe');
+    if(safe)safe.textContent='364';
+    showEl('wm-result');
+    enableBtn('btn-wm');
+    wmWrong=0;
+  } else {
+    wmWrong++;
+    var chip=document.getElementById('nc-wm-'+val);
+    if(chip){chip.classList.add('wrong');chip.disabled=true;setTimeout(function(){chip.classList.remove('wrong');},400);}
+    var hint=document.getElementById('hint-wm');
+    if(hint)hint.textContent=val>364?'Fewer. One day is taken.':'More. Only one day is taken.';
+    if(wmWrong>=2){
+      document.querySelectorAll('[id^="nc-wm-"]').forEach(function(c){c.disabled=true;});
+      var p=document.getElementById('nc-wm-364');if(p)p.classList.add('placed');
+      var s=document.getElementById('wm-safe');if(s)s.textContent='364';
+      showEl('wm-result');enableBtn('btn-wm');
+    }
+  }
+}
+/* ═══════════════════════════════════════════════════════════
+   SCENARIOS
+   ═══════════════════════════════════════════════════════════ */
+var fieldsEstimate='';
+
+function fScenarios(){
+  return '<div class="eyebrow">TEST YOUR INTUITION</div>'
+    +'<div class="scenario-card">'
+    +'<div class="sc-label">SCENARIO 1</div>'
+    +'<div class="sc-q">How many people do you need for a 99.9% chance of a shared birthday?</div>'
+    +mcq('sc1',['50','70','100','365'],1,
+      'Just 70. Not even close to 365.',
+      'Not quite.')
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-sc1" onclick="next()" disabled>Next scenario →</button></div>';
+}
+
+function fFieldsEstimate(){
+  return '<div class="eyebrow">TEST YOUR INTUITION</div>'
+    +'<div class="scenario-card">'
+    +'<div class="sc-label">SCENARIO 2</div>'
+    +'<div class="sc-q">64 Fields Medal winners. How many pairs do you think share a birthday?</div>'
+    +'<div class="chips">'
+    +'<button class="chip" onclick="pickFields(this,\'0\')">0</button>'
+    +'<button class="chip" onclick="pickFields(this,\'1–2\')">1–2</button>'
+    +'<button class="chip" onclick="pickFields(this,\'3–5\')">3–5</button>'
+    +'<button class="chip" onclick="pickFields(this,\'6+\')">6+</button>'
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-fields-est" onclick="next()" disabled>Reveal the answer →</button></div>';
+}
+function pickFields(el,val){
+  fieldsEstimate=val;
+  document.querySelectorAll('.chip').forEach(function(c){c.classList.remove('selected');});
+  el.classList.add('selected');
+  enableBtn('btn-fields-est');
+}
+
+function fFieldsReveal(){
+  return '<div class="eyebrow">FIELDS MEDAL PAIRS</div>'
+    +'<div class="guess-pill"><span class="lbl">YOUR ESTIMATE</span> '+fieldsEstimate+'</div>'
+    +'<div class="body">The answer: <strong>4 pairs</strong> share a birthday.</div>'
+    +'<div class="dark-card"><div class="dc-label">THE PAIRS</div>'
+    +'<div class="dc-pair"><div class="dc-name">Jean-Pierre Serre &amp; Maryam Mirzakhani</div><div class="dc-date">May 12</div></div>'
+    +'<div class="dc-pair"><div class="dc-name">Enrico Bombieri &amp; Timothy Gowers</div><div class="dc-date">November 26</div></div>'
+    +'<div class="dc-pair"><div class="dc-name">Klaus Roth &amp; Alessio Figalli</div><div class="dc-date">October 29</div></div>'
+    +'<div class="dc-pair"><div class="dc-name">John Milnor &amp; Gerd Faltings</div><div class="dc-date">February 20</div></div>'
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">The answer →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════════════════════════ */
+function go(n){
+  var prev=current;
+  current=n;
+  if(n===4){dotN=4;dotMode='pair';dotSel=[];foundPairs[4]=[];}
+  if(n===5){dotN=4;dotMode='trio';dotSel=[];foundTrios[4]=[];}
+  if(n===7){dotN=5;dotMode='pair';dotSel=[];foundPairs[5]=[];}
+  if(n===8){dotN=5;dotMode='trio';dotSel=[];foundTrios[5]=[];}
+  if(n===9){dotN=5;dotMode='quad';dotSel=[];foundQuads[5]=[];}
+  if(n===11){if(prev!==11)explPhase=0;}
+  if(n===19){
+    if(prev!==19){wmPhase=0;}
+    wmWrong=0;
+  }
+  if(n===20){favStep=0;favWrong=0;}
+  if(n===21){totStep=0;totWrong=0;}
+  if(n===28){simPhase=0;}
+
+  document.getElementById('fc').innerHTML=FRAMES[n]();
+  document.getElementById('step-ind').textContent=(n+1)+' / '+TOTAL_FRAMES;
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  if(n===4||n===5||n===7||n===8||n===9) renderDots();
+  if(n===28) initSim();
+}
+function next(){go(Math.min(current+1,FRAMES.length-1));}
+
+/* ═══════════════════════════════════════════════════════════
+   INTRO
+   ═══════════════════════════════════════════════════════════ */
+function fIntro(){
+  return '<div class="eyebrow">THE BIRTHDAY PARADOX</div>'
+    +'<div class="vis-area" style="padding:24px;font-size:36px;letter-spacing:8px;">🎂 🎁 🎈 🎂 🎁 🎈</div>'
+    +'<div class="title">Do you think two people sharing the same birthday is rare or common?</div>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">Let\'s explore →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HOOK
+   ═══════════════════════════════════════════════════════════ */
+function fHook(){
+  return '<div class="eyebrow">THE BIRTHDAY PARADOX</div>'
+    +'<div class="body">America has had 45 presidents. Each born on one of 365 possible days.</div>'
+    +'<div class="vis-area">'
+    +'<img src="presidents.png" style="width:100%;border:2px solid var(--ink);box-shadow:var(--shadow);" alt="45 US Presidents"'
+    +' onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">'
+    +'<div style="display:none;flex-wrap:wrap;justify-content:center;max-width:280px;margin:0 auto;">'
+    +(function(){var d='';for(var i=0;i<45;i++)d+='<div style="width:18px;height:18px;border-radius:50%;background:var(--ink);margin:3px;"></div>';return d;})()
+    +'</div>'
+    +'</div>'
+    +'<div class="prompt">What are the chances that at least two of them share a birthday?</div>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">Take a guess →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F1 — GUT CHECK
+   ═══════════════════════════════════════════════════════════ */
+function fGuess(){
+  return '<div class="eyebrow">YOUR GUESS</div>'
+    +'<div class="prompt">What are the chances two of the 45 share a birthday?</div>'
+    +'<div class="chips">'
+    +'<button class="chip" onclick="pickGuess(this,\'About 5%\')">About 5%</button>'
+    +'<button class="chip" onclick="pickGuess(this,\'About 20%\')">About 20%</button>'
+    +'<button class="chip" onclick="pickGuess(this,\'About 50%\')">About 50%</button>'
+    +'<button class="chip" onclick="pickGuess(this,\'Over 90%\')">Over 90%</button>'
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-guess" onclick="next()" disabled>Let\'s find out →</button></div>';
+}
+function pickGuess(el,val){
+  guess=val;
+  document.querySelectorAll('.chip').forEach(function(c){c.classList.remove('selected');});
+  el.classList.add('selected');
+  enableBtn('btn-guess');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F2 — BRIDGE
+   ═══════════════════════════════════════════════════════════ */
+function fBridge(){
+  return '<div class="eyebrow">INVESTIGATE</div>'
+    +'<div class="title">Let\'s start small.</div>'
+    +'<div class="body">Before tackling 45 presidents, let\'s see what happens with just a few people.</div>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">Start with 4 people →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F3 — 4 PEOPLE PAIRS
+   ═══════════════════════════════════════════════════════════ */
+function fPairs4(){
+  return '<div class="eyebrow">4 PEOPLE</div>'
+    +'<div class="title">How many pairs can share a birthday?</div>'
+    +'<div class="body">Tap people to count the number of pairs.</div>'
+    +'<div class="vis-area"><svg id="svg-p4" viewBox="0 0 240 200" style="width:100%;max-width:240px;height:200px;display:block;margin:0 auto;"></svg></div>'
+    +'<div class="counter" id="count-pair-4">Pairs: 0</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-dots-pair-4" onclick="next()" disabled>Next →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F4 — 4 PEOPLE TRIOS
+   ═══════════════════════════════════════════════════════════ */
+function fTrios4(){
+  return '<div class="eyebrow">4 PEOPLE</div>'
+    +'<div class="callout">6 pairs — 6 chances for a birthday match.</div>'
+    +'<div class="title">But it\'s not just pairs.</div>'
+    +'<div class="body">Three people could also share a birthday. Find every trio.</div>'
+    +'<div class="vis-area"><svg id="svg-t4" viewBox="0 0 240 200" style="width:100%;max-width:240px;height:200px;display:block;margin:0 auto;"></svg></div>'
+    +'<div class="counter" id="count-trio-4">Trios: 0</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-dots-trio-4" onclick="next()" disabled>Next →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F5 — 4 PEOPLE QUARTET
+   ═══════════════════════════════════════════════════════════ */
+function fQuad4(){
+  var pts=PTS[4];
+  var svg='<svg id="svg-quad4" viewBox="0 0 240 200" style="width:100%;max-width:240px;height:200px;display:block;margin:0 auto;">';
+  for(var i=0;i<4;i++){
+    svg+='<circle cx="'+pts[i].x+'" cy="'+pts[i].y+'" r="20" fill="var(--ink)"/>';
+    svg+='<text x="'+pts[i].x+'" y="'+(pts[i].y+6)+'" text-anchor="middle" font-family="Sora" font-size="14" font-weight="700" fill="#fff">'+LABELS[i]+'</text>';
+  }
+  svg+='</svg>';
+
+  return '<div class="eyebrow">4 PEOPLE</div>'
+    +'<div class="callout">6 pairs + 4 trios</div>'
+    +'<div class="vis-area">'+svg+'</div>'
+    +'<div class="prompt">Can all 4 share a birthday?</div>'
+    +mcq('q4',['Yes','No'],0,
+      'That\'s 1 quartet.',
+      'All 4 could be born on the same day.')
+    +'<div id="total4" class="callout" style="display:none;">6 pairs + 4 trios + 1 quartet = <strong>11 possible matches</strong></div>'
+    +'<div class="nav-row"><button class="btn" id="btn-q4" onclick="next()" disabled>Now try 5 →</button></div>';
+}
+window.after_q4=function(){
+  var pts=PTS[4];
+  var svg=document.getElementById('svg-quad4');
+  if(svg){
+    var poly='<polygon points="'+pts[0].x+','+pts[0].y+' '+pts[1].x+','+pts[1].y+' '+pts[2].x+','+pts[2].y+' '+pts[3].x+','+pts[3].y+'" fill="rgba(77,170,255,0.2)" stroke="var(--ink)" stroke-width="1" opacity="0.8" style="animation:popIn .5s ease;"/>';
+    svg.insertAdjacentHTML('afterbegin',poly);
+  }
+  setTimeout(function(){showEl('total4');},400);
+};
+
+/* ═══════════════════════════════════════════════════════════
+   F6 — 5 PEOPLE PAIRS
+   ═══════════════════════════════════════════════════════════ */
+function fPairs5(){
+  return '<div class="eyebrow">5 PEOPLE</div>'
+    +'<div class="title">Now with 5 people.</div>'
+    +'<div class="body">Find every birthday pair.</div>'
+    +'<div class="vis-area"><svg id="svg-p5" viewBox="0 0 240 240" style="width:100%;max-width:240px;height:240px;display:block;margin:0 auto;"></svg></div>'
+    +'<div class="counter" id="count-pair-5">Pairs: 0</div>'
+    +'<button class="zone-btn" id="reveal-pairs-5" style="display:none;" onclick="revealPairs5()">Reveal remaining</button>'
+    +'<div class="nav-row"><button class="btn" id="btn-dots-pair-5" onclick="next()" disabled>Next →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F7 — 5 PEOPLE TRIOS
+   ═══════════════════════════════════════════════════════════ */
+function fTrios5(){
+  return '<div class="eyebrow">5 PEOPLE</div>'
+    +'<div class="callout">10 pairs — already more chances than with 4 people.</div>'
+    +'<div class="title">And the trios?</div>'
+    +'<div class="vis-area"><svg id="svg-t5" viewBox="0 0 240 240" style="width:100%;max-width:240px;height:240px;display:block;margin:0 auto;"></svg></div>'
+    +'<div class="counter" id="count-trio-5">Trios: 0</div>'
+    +'<button class="zone-btn" id="reveal-trios-5" style="display:none;" onclick="revealTrios5()">Reveal remaining</button>'
+    +'<div class="nav-row"><button class="btn" id="btn-dots-trio-5" onclick="next()" disabled>Next →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F8a — 5 PEOPLE QUARTETS
+   ═══════════════════════════════════════════════════════════ */
+function fQuad5(){
+  return '<div class="eyebrow">5 PEOPLE</div>'
+    +'<div class="callout">10 pairs + 10 trios. What about groups of 4?</div>'
+    +'<div class="body">Any 4 people could share a birthday too. Find some quartets.</div>'
+    +'<div class="vis-area"><svg id="svg-q5" viewBox="0 0 240 240" style="width:100%;max-width:240px;height:240px;display:block;margin:0 auto;"></svg></div>'
+    +'<div class="counter" id="count-quad-5">Quartets: 0</div>'
+    +'<button class="zone-btn" id="reveal-quads-5" style="display:none;" onclick="revealQuads5()">Reveal remaining</button>'
+    +'<div class="nav-row"><button class="btn" id="btn-dots-quad-5" onclick="next()" disabled>Next →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F8b — 5 PEOPLE QUINTET + TOTAL
+   ═══════════════════════════════════════════════════════════ */
+function fQuint5(){
+  var pts=PTS[5];
+  var svg='<svg id="svg-quint5" viewBox="0 0 240 240" style="width:100%;max-width:240px;height:240px;display:block;margin:0 auto;">';
+  for(var i=0;i<5;i++){
+    svg+='<circle cx="'+pts[i].x+'" cy="'+pts[i].y+'" r="20" fill="var(--ink)"/>';
+    svg+='<text x="'+pts[i].x+'" y="'+(pts[i].y+6)+'" text-anchor="middle" font-family="Sora" font-size="14" font-weight="700" fill="#fff">'+LABELS[i]+'</text>';
+  }
+  svg+='</svg>';
+
+  return '<div class="eyebrow">5 PEOPLE</div>'
+    +'<div class="callout">10 pairs + 10 trios + 5 quartets</div>'
+    +'<div class="vis-area">'+svg+'</div>'
+    +'<div class="prompt">Can all 5 share a birthday?</div>'
+    +mcq('q5b',['Yes','No'],0,
+      'That\'s 1 quintet.',
+      'All 5 could land on the same day.')
+    +'<div id="total5" class="callout" style="display:none;">10 + 10 + 5 + 1 = <strong>26 possible matches</strong><br><span style="color:var(--peach);">Went from 11 to 26 with just one extra person.</span></div>'
+    +'<div class="nav-row"><button class="btn" id="btn-q5b" onclick="next()" disabled>One more look →</button></div>';
+}
+window.after_q5b=function(){
+  var pts=PTS[5];
+  var svg=document.getElementById('svg-quint5');
+  if(svg){
+    var pstr='';
+    for(var i=0;i<5;i++) pstr+=pts[i].x+','+pts[i].y+' ';
+    var poly='<polygon points="'+pstr.trim()+'" fill="rgba(77,170,255,0.2)" stroke="var(--ink)" stroke-width="1" opacity="0.8" style="animation:popIn .5s ease;"/>';
+    svg.insertAdjacentHTML('afterbegin',poly);
+  }
+  setTimeout(function(){showEl('total5');},400);
+};
+
+/* ═══════════════════════════════════════════════════════════
+   F9 — EXPLODE TABLE
+   ═══════════════════════════════════════════════════════════ */
+function fExplode(){
+  var h='<div class="eyebrow">THE PATTERN</div>'
+    +'<div class="title">See the pattern.</div>'
+    +'<table class="prob-table">'
+    +'<tr><th>People</th><th>Matches</th></tr>'
+    +'<tr><td>4</td><td>11</td></tr>'
+    +'<tr><td>5</td><td>26</td></tr>'
+    +'<tr><td>6</td><td>57</td></tr>';
+
+  if(explPhase===0){
+    h+='</table>'
+      +'<div class="prompt">What do you think happens with 10 people?</div>'
+      +mcq('expl10',['50–100','100–500','500–1,000','More than 1,000'],3,
+        '<strong>1,013</strong> possible matches. From 57 to over a thousand — just 4 more people.',
+        'It grows faster than you\'d expect.')
+      +'<div class="nav-row"><button class="btn" id="btn-expl10" onclick="explAdv()" disabled>What about 15? →</button></div>';
+  } else if(explPhase===1){
+    h+='<tr class="hl-yellow"><td>10</td><td>1,013</td></tr>'
+      +'</table>'
+      +'<div class="prompt">And with 15 people?</div>'
+      +mcq('expl15',['1,500–3,000','3,000–10,000','10,000–30,000','More than 30,000'],3,
+        '<strong>32,752</strong> possible matches. Just 5 more people — 30× more matches.',
+        'The explosion is just getting started.')
+      +'<div class="nav-row"><button class="btn" id="btn-expl15" onclick="explAdv()" disabled>What about 20? →</button></div>';
+  } else if(explPhase===2){
+    h+='<tr><td>10</td><td>1,013</td></tr>'
+      +'<tr class="hl-yellow"><td>15</td><td>32,752</td></tr>'
+      +'</table>'
+      +'<div class="prompt">And with just 20 people?</div>'
+      +mcq('expl20',['50,000–100,000','100,000–500,000','500,000–1,000,000','More than 1,000,000'],3,
+        '<strong>1,048,555</strong> — over a million possible matches with just 20 people.',
+        'It\'s growing even faster than you think.')
+      +'<div class="nav-row"><button class="btn" id="btn-expl20" onclick="explAdv()" disabled>Now imagine 45... →</button></div>';
+  } else {
+    h+='<tr><td>10</td><td>1,013</td></tr>'
+      +'<tr><td>15</td><td>32,752</td></tr>'
+      +'<tr><td>20</td><td>1,048,555</td></tr>'
+      +'<tr class="hl-peach"><td>45</td><td style="color:var(--peach);font-weight:800;">billions</td></tr>'
+      +'</table>'
+      +'<div class="body">It\'s exploding. We can\'t count our way through this.</div>'
+      +'<div class="nav-row"><button class="btn" onclick="next()">There\'s a cleaner way →</button></div>';
+  }
+  return h;
+}
+function explAdv(){
+  explPhase++;
+  go(current);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F10 — NUDGE (COMPLEMENT)
+   ═══════════════════════════════════════════════════════════ */
+function fNudge(){
+  return '<div class="eyebrow">STRATEGY</div>'
+    +'<div class="title">Counting every match for 45 people? Impossible.</div>'
+    +'<div class="body">But we can flip the question.</div>'
+    +'<div class="callout">Instead of counting matches, count the combos where <strong>nobody</strong> shares a birthday.</div>'
+    +'<div class="body">Shared birthday combos = Total combos &minus; Combos where nobody shares</div>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">Start counting →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PERSON 1 — SAFE CHOICES
+   ═══════════════════════════════════════════════════════════ */
+function fP1Safe(){
+  return '<div class="eyebrow">PERSON 1</div>'
+    +'<div class="title">Person 1 needs to pick a birthday.</div>'
+    +dayGrid(0)
+    +'<div class="prompt">In how many ways can they pick a birthday without matching anyone? (A safe choice.)</div>'
+    +mcq('p1safe',['12','364','365'],2,
+      '365 safe choices — every day is open.',
+      'Nobody else is in the room yet.')
+    +'<div class="nav-row"><button class="btn" id="btn-p1safe" onclick="next()" disabled>Next →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PERSON 1 — TOTAL CHOICES
+   ═══════════════════════════════════════════════════════════ */
+function fP1Total(){
+  return '<div class="eyebrow">PERSON 1</div>'
+    +'<div class="callout">365 safe choices.</div>'
+    +'<div class="prompt">How many total possible days could Person 1 be born on?</div>'
+    +mcq('p1total',['12','364','365'],2,
+      '365 total possible days.',
+      'Think about a full year.')
+    +'<div id="p1-summary" class="callout" style="display:none;">Person 1: <strong>365 safe</strong> out of <strong>365 total</strong></div>'
+    +'<div class="nav-row"><button class="btn" id="btn-p1total" onclick="next()" disabled>Bring in Person 2 →</button></div>';
+}
+window.after_p1total=function(){
+  setTimeout(function(){showEl('p1-summary');},400);
+};
+
+/* ═══════════════════════════════════════════════════════════
+   PERSON 2 — SAFE CHOICES
+   ═══════════════════════════════════════════════════════════ */
+function fP2Safe(){
+  return '<div class="eyebrow">PERSON 2</div>'
+    +'<div class="title">Person 2 walks in.</div>'
+    +dayGrid(1)
+    +'<div class="body">Person 1 already has a birthday. 1 day is taken.</div>'
+    +'<div class="prompt">How many days can Person 2 pick to avoid sharing a birthday?</div>'
+    +mcq('p2safe',['363','364','365'],1,
+      '364 safe choices.',
+      '1 day is already taken out of 365.')
+    +'<div class="nav-row"><button class="btn" id="btn-p2safe" onclick="next()" disabled>Next →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PERSON 2 — TOTAL CHOICES
+   ═══════════════════════════════════════════════════════════ */
+function fP2Total(){
+  return '<div class="eyebrow">PERSON 2</div>'
+    +'<div class="callout">364 safe choices.</div>'
+    +'<div class="prompt">How many total possible days for Person 2?</div>'
+    +mcq('p2total',['363','364','365'],2,
+      '365 total possible days.',
+      'Person 2 could be born on any day — it just might match.')
+    +'<div id="p2-summary" class="callout" style="display:none;">Person 2: <strong>364 safe</strong> out of <strong>365 total</strong></div>'
+    +'<div class="nav-row"><button class="btn" id="btn-p2total" onclick="next()" disabled>See the full picture →</button></div>';
+}
+window.after_p2total=function(){
+  setTimeout(function(){showEl('p2-summary');},400);
+};
+
+/* ═══════════════════════════════════════════════════════════
+   SUMMARY (2×2 grid)
+   ═══════════════════════════════════════════════════════════ */
+function fSummary(){
+  return '<div class="eyebrow">SO FAR</div>'
+    +'<div class="title">Here are all four numbers.</div>'
+    +'<table class="prob-table" style="margin:14px 0;">'
+    +'<tr><th></th><th>Safe choices</th><th>Total choices</th></tr>'
+    +'<tr><td style="font-weight:800;">Person 1</td><td>365</td><td>365</td></tr>'
+    +'<tr><td style="font-weight:800;">Person 2</td><td>364</td><td>365</td></tr>'
+    +'</table>'
+    +'<div class="prompt">How do we find the probability that both picked safe days?</div>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">Let\'s explore →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PROBABILITY INTRO (coin example)
+   ═══════════════════════════════════════════════════════════ */
+function fProbIntro(){
+  return '<div class="eyebrow">PROBABILITY</div>'
+    +'<div class="title">Probability = Favourable outcomes ÷ Total outcomes</div>'
+    +'<div class="callout" style="text-align:center;">'
+    +'🪙 Flip a coin.<br>'
+    +'2 possible outcomes. 1 is heads.<br>'
+    +'<strong>P(heads) = 1 ÷ 2 = 50%</strong>'
+    +'</div>'
+    +'<div class="body">To find P(no shared birthday), we need two things: the number of ways birthdays don\'t overlap, and the total ways birthdays can be assigned.</div>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">Count the favourable →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   WHY MULTIPLY (3 GUIDED EXAMPLES)
+   ═══════════════════════════════════════════════════════════ */
+function fWhyMul(){
+  var days=[1,47,200];
+  if(wmPhase<3){
+    var day=days[wmPhase];
+    var grid='<div class="day-grid" id="wm-grid">';
+    for(var i=0;i<365;i++) grid+='<div class="day-dot '+((i+1)===day?'danger':'safe')+'"></div>';
+    grid+='</div>';
+    return '<div class="eyebrow">FAVOURABLE OUTCOMES</div>'
+      +'<div class="title">Person 1\'s birthday: Day '+day+'</div>'
+      +grid
+      +'<div class="counter">1 taken · <span id="wm-safe">?</span> safe</div>'
+      +'<div class="prompt">How many safe days for Person 2?</div>'
+      +'<div class="num-palette">'
+      +'<button class="num-chip" id="nc-wm-363" onclick="tapWm(363)">363</button>'
+      +'<button class="num-chip" id="nc-wm-364" onclick="tapWm(364)">364</button>'
+      +'<button class="num-chip" id="nc-wm-365" onclick="tapWm(365)">365</button>'
+      +'</div>'
+      +'<div class="body" id="hint-wm" style="color:var(--peach);min-height:20px;"></div>'
+      +'<div id="wm-result" style="display:none;">'
+      +'<div class="body" style="color:var(--mint);font-weight:700;">364 safe days. Always.</div>'
+      +'</div>'
+      +'<div class="nav-row"><button class="btn" id="btn-wm" onclick="wmAdv()" disabled>'+(wmPhase<2?'Try another day →':'See the pattern →')+'</button></div>';
+  }
+  return '<div class="eyebrow">FAVOURABLE OUTCOMES</div>'
+    +'<div class="callout" style="background:var(--mint-bg);border-color:var(--mint);"><strong>No matter which day Person 1 picks,</strong> Person 2 always has 364 safe days.</div>'
+    +'<div class="body">For each of Person 1\'s 365 choices, Person 2 has 364 safe options. How many favourable combinations is that in total?</div>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">Build the favourable combinations →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FAVOURABLE COMBOS (365 × 364)
+   ═══════════════════════════════════════════════════════════ */
+var favStep=0, favWrong=0;
+var FAV_EXPECTED=[365,'×',364];
+function fFavCombos(){
+  return '<div class="eyebrow">FAVOURABLE COMBINATIONS</div>'
+    +'<div class="prompt">How many safe birthday combinations for 2 people?</div>'
+    +'<div class="combo-row">'
+    +'<span class="frac-blank active" id="fv-0">?</span>'
+    +'<span class="frac-blank" id="fv-1">?</span>'
+    +'<span class="frac-blank" id="fv-2">?</span>'
+    +'</div>'
+    +'<div class="num-palette">'
+    +'<button class="num-chip" onclick="tapFav(364)">364</button>'
+    +'<button class="num-chip" onclick="tapFav(365)">365</button>'
+    +'<button class="num-chip" onclick="tapFav(\'+\')">+</button>'
+    +'<button class="num-chip" onclick="tapFav(\'×\')">×</button>'
+    +'</div>'
+    +'<div class="body" id="hint-fav" style="color:var(--peach);min-height:20px;"></div>'
+    +'<div id="fav-result" style="display:none;">'
+    +'<div class="callout" style="background:var(--mint-bg);border-color:var(--mint);"><strong>365 × 364 = 132,860</strong> favourable combinations</div>'
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-fav" onclick="next()" disabled>Now count the total →</button></div>';
+}
+function tapFav(val){
+  if(favStep>=3)return;
+  var expected=FAV_EXPECTED[favStep];
+  var blank=document.getElementById('fv-'+favStep);
+  if(String(val)===String(expected)){
+    blank.textContent=val;blank.className='frac-filled';
+    favWrong=0;favStep++;
+    if(favStep<3)document.getElementById('fv-'+favStep).classList.add('active');
+    if(favStep===3){showEl('fav-result');enableBtn('btn-fav');}
+    var h=document.getElementById('hint-fav');if(h)h.textContent='';
+  } else {
+    favWrong++;
+    var hint=document.getElementById('hint-fav');
+    if(favStep===1){if(hint)hint.textContent='Which operation combines choices?';}
+    else{if(hint)hint.textContent='Think about how many options are available.';}
+    if(favWrong>=2){
+      blank.textContent=expected;blank.className='frac-filled';
+      favWrong=0;favStep++;
+      if(favStep<3)document.getElementById('fv-'+favStep).classList.add('active');
+      if(favStep===3){showEl('fav-result');enableBtn('btn-fav');}
+      if(hint)hint.textContent='';
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOTAL COMBOS (365 × 365)
+   ═══════════════════════════════════════════════════════════ */
+var totStep=0, totWrong=0;
+var TOT_EXPECTED=[365,'×',365];
+function fTotalCombos(){
+  return '<div class="eyebrow">TOTAL COMBINATIONS</div>'
+    +'<div class="prompt">How many total birthday combinations for 2 people?</div>'
+    +'<div class="combo-row">'
+    +'<span class="frac-blank active" id="tc-0">?</span>'
+    +'<span class="frac-blank" id="tc-1">?</span>'
+    +'<span class="frac-blank" id="tc-2">?</span>'
+    +'</div>'
+    +'<div class="num-palette">'
+    +'<button class="num-chip" onclick="tapTot(364)">364</button>'
+    +'<button class="num-chip" onclick="tapTot(365)">365</button>'
+    +'<button class="num-chip" onclick="tapTot(\'+\')">+</button>'
+    +'<button class="num-chip" onclick="tapTot(\'×\')">×</button>'
+    +'</div>'
+    +'<div class="body" id="hint-tot" style="color:var(--peach);min-height:20px;"></div>'
+    +'<div id="tot-result" style="display:none;">'
+    +'<div class="callout"><strong>365 × 365 = 133,225</strong> total combinations</div>'
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-tot" onclick="next()" disabled>Find the probability →</button></div>';
+}
+function tapTot(val){
+  if(totStep>=3)return;
+  var expected=TOT_EXPECTED[totStep];
+  var blank=document.getElementById('tc-'+totStep);
+  if(String(val)===String(expected)){
+    blank.textContent=val;blank.className='frac-filled';
+    totWrong=0;totStep++;
+    if(totStep<3)document.getElementById('tc-'+totStep).classList.add('active');
+    if(totStep===3){showEl('tot-result');enableBtn('btn-tot');}
+    var h=document.getElementById('hint-tot');if(h)h.textContent='';
+  } else {
+    totWrong++;
+    var hint=document.getElementById('hint-tot');
+    if(totStep===1){if(hint)hint.textContent='Which operation combines choices?';}
+    else{if(hint)hint.textContent='Each person can pick any of 365 days.';}
+    if(totWrong>=2){
+      blank.textContent=expected;blank.className='frac-filled';
+      totWrong=0;totStep++;
+      if(totStep<3)document.getElementById('tc-'+totStep).classList.add('active');
+      if(totStep===3){showEl('tot-result');enableBtn('btn-tot');}
+      if(hint)hint.textContent='';
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PROBABILITY FOR 2 PEOPLE + COMPLEMENT FLIP
+   ═══════════════════════════════════════════════════════════ */
+function fProb2(){
+  return '<div class="eyebrow">PROBABILITY</div>'
+    +'<div class="body">Favourable ÷ Total:</div>'
+    +'<div class="big-frac">'
+    +'<div class="big-frac-num">365 &times; 364</div>'
+    +'<div class="big-frac-line"></div>'
+    +'<div class="big-frac-den">365 &times; 365</div>'
+    +'<div class="big-frac-res">= 99.73%</div>'
+    +'</div>'
+    +'<div class="body">99.73% chance that 2 people do <strong>not</strong> share a birthday.</div>'
+    +'<div class="prompt">What\'s the chance they DO share?</div>'
+    +mcq('flip',
+      ['100% &minus; 99.73% = 0.27%','99.73% ÷ 2','99.73%'],0,
+      'Exactly right.',
+      'Shared = Total &minus; Not shared.')
+    +'<div id="flip-pills" class="pill-row" style="display:none;">'
+    +'<div class="pill mint"><div class="p-label">NO MATCH</div><div class="p-val">99.73%</div></div>'
+    +'<div class="pill peach"><div class="p-label">MATCH</div><div class="p-val">0.27%</div></div>'
+    +'</div>'
+    +'<div class="body" id="flip-body" style="display:none;">Almost zero with just 2 people.</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-flip" onclick="next()" disabled>Person 3 →</button></div>';
+}
+window.after_flip=function(){
+  setTimeout(function(){showEl('flip-pills');showEl('flip-body');},400);
+};
+
+/* ═══════════════════════════════════════════════════════════
+   F17 — PERSON 3 CHOICES
+   ═══════════════════════════════════════════════════════════ */
+function fP3Choices(){
+  return '<div class="eyebrow">PERSON 3</div>'
+    +'<div class="title">Person 3 enters.</div>'
+    +dayGrid(2)
+    +'<div class="body">Two birthdays are already taken.</div>'
+    +'<div class="prompt">How many days are safe for Person 3?</div>'
+    +mcq('p3c',
+      ['362','363','364'],1,
+      '363 safe days.',
+      'Two taken out of 365.')
+    +'<div class="nav-row"><button class="btn" id="btn-p3c" onclick="next()" disabled>Find the probability →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F18 — PERSON 3 PROBABILITY
+   ═══════════════════════════════════════════════════════════ */
+function fP3Prob(){
+  initFrac('p3',363,365,'Two taken. How many safe?','How many total days are there?');
+  return '<div class="eyebrow">PERSON 3</div>'
+    +'<div class="body">363 safe days for Person 3.</div>'
+    +'<div class="prompt">Fill in Person 3\'s fraction:</div>'
+    +fracDisp('p3',['365','364','?'],['365','365','?'])
+    +'<div style="text-align:center;font-size:13px;color:var(--text-3);margin-top:-8px;">← P(no shared birthday)</div>'
+    +'<div class="prompt" id="p3-q2" style="display:none;">Total possible days?</div>'
+    +palette('p3',[362,363,364,365])
+    +'<div class="body" id="hint-p3" style="color:var(--peach);min-height:20px;"></div>'
+    +'<div id="p3-result" style="display:none;">'
+    +'<div class="big-frac-res">= 99.18%</div>'
+    +'<div class="body">P(shared) = 0.82%. Up from 0.27%.</div>'
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-p3" onclick="next()" disabled>Person 4 →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F19 — PERSON 4 CHOICES
+   ═══════════════════════════════════════════════════════════ */
+function fP4Choices(){
+  return '<div class="eyebrow">PERSON 4</div>'
+    +'<div class="title">Person 4 enters.</div>'
+    +dayGrid(3)
+    +'<div class="body">Three birthdays are already taken.</div>'
+    +'<div class="prompt">How many days are safe for Person 4?</div>'
+    +mcq('p4c',
+      ['361','362','363'],1,
+      '362 safe days.',
+      'Three taken out of 365.')
+    +'<div class="nav-row"><button class="btn" id="btn-p4c" onclick="next()" disabled>Find the probability →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F20 — PERSON 4 PROBABILITY
+   ═══════════════════════════════════════════════════════════ */
+function fP4Prob(){
+  initFrac('p4',362,365,'Three taken. How many safe?','How many total days are there?');
+  return '<div class="eyebrow">PERSON 4</div>'
+    +'<div class="body">362 safe days for Person 4.</div>'
+    +'<div class="prompt">Fill in Person 4\'s fraction:</div>'
+    +fracDisp('p4',['365','364','363','?'],['365','365','365','?'])
+    +'<div style="text-align:center;font-size:13px;color:var(--text-3);margin-top:-8px;">← P(no shared birthday)</div>'
+    +'<div class="prompt" id="p4-q2" style="display:none;">Total possible days?</div>'
+    +palette('p4',[361,362,363,365])
+    +'<div class="body" id="hint-p4" style="color:var(--peach);min-height:20px;"></div>'
+    +'<div id="p4-result" style="display:none;">'
+    +'<div class="big-frac-res">= 98.36%</div>'
+    +'<div class="body">P(shared) = 1.64%.</div>'
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-p4" onclick="next()" disabled>See the pattern →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F15 — PATTERN TABLE
+   ═══════════════════════════════════════════════════════════ */
+function fPattern(){
+  return '<div class="eyebrow">THE PATTERN</div>'
+    +'<table class="prob-table">'
+    +'<tr><th>Person</th><th>Factor</th><th>P(shared)</th></tr>'
+    +'<tr><td>1</td><td>365/365</td><td>0%</td></tr>'
+    +'<tr><td>2</td><td>364/365</td><td>0.27%</td></tr>'
+    +'<tr><td>3</td><td>363/365</td><td>0.82%</td></tr>'
+    +'<tr><td>4</td><td>362/365</td><td>1.64%</td></tr>'
+    +'</table>'
+    +'<div class="prompt">365, 364, 363, 362... What\'s happening?</div>'
+    +mcq('pattern',
+      ['Each person has one fewer safe day','Drop by half','Random'],0,
+      'Each new person has one fewer safe day.',
+      'Look at the numerators.')
+    +'<div class="nav-row"><button class="btn" id="btn-pattern" onclick="next()" disabled>Run the simulation →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F16 — SIMULATION (THE REVEAL)
+   ═══════════════════════════════════════════════════════════ */
+function fSim(){
+  return '<div class="eyebrow">SIMULATION</div>'
+    +'<div class="sim-bar-wrap">'
+    +'<div class="sim-bar-fill" id="sim-fill" style="width:0%"></div>'
+    +'<div class="sim-bar-mark" style="left:50%"><div class="sim-bar-mark-label">50%</div></div>'
+    +'</div>'
+    +'<div class="pill-row">'
+    +'<div class="pill sky"><div class="p-label">PEOPLE</div><div class="p-val" id="sim-val">2</div></div>'
+    +'<div class="pill"><div class="p-label">P(SHARED)</div><div class="p-val" id="sim-pct">0.3%</div></div>'
+    +'</div>'
+    +'<div class="sim-dots" id="sim-dots-area"></div>'
+    +'<div class="slider-block">'
+    +'<div class="slider-row"><input type="range" id="sim-slider" min="2" max="70" value="2" oninput="onSim()"></div>'
+    +'</div>'
+    +'<div id="milestone-23" class="callout" style="display:none;background:rgba(245,200,66,.15);border-color:var(--yellow);">'
+    +'<strong>23 people</strong> — more likely than not!</div>'
+    +'<div id="sim-reveal" style="display:none;"></div>'
+    +'<div id="milestone-70" class="callout" style="display:none;background:var(--mint-bg);border-color:var(--mint);color:var(--mint);">'
+    +'<strong>99.9%</strong> — practically certain.</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-sim" onclick="next()" disabled>Let\'s see →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F17 — POLK / HARDING
+   ═══════════════════════════════════════════════════════════ */
+function fProof(){
+  return '<div class="eyebrow">THE PRESIDENTS</div>'
+    +'<div class="body">Out of 45 total US presidents, two of them do share a birthday.</div>'
+    +'<div class="dark-card">'
+    +'<div class="dc-label">SHARED BIRTHDAY</div>'
+    +'<div class="dc-pair"><div class="dc-name">James K. Polk</div><div class="dc-date">November 2, 1795</div></div>'
+    +'<div class="dc-pair"><div class="dc-name">Warren G. Harding</div><div class="dc-date">November 2, 1865</div></div>'
+    +'<div class="dc-note">70 years apart. Same birthday.</div>'
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">Let\'s see more →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F18 — BLOOMBERG / SCHWARZMAN
+   ═══════════════════════════════════════════════════════════ */
+function fReal(){
+  return '<div class="eyebrow">REAL WORLD</div>'
+    +'<div class="body">It\'s not just presidents. The birthday paradox shows up everywhere.</div>'
+    +'<button class="zone-btn" id="rich-btn" onclick="revealRich()">💰 Top 30 Richest People</button>'
+    +'<div id="rich-reveal" class="dark-card" style="display:none;">'
+    +'<div class="dc-label">SHARED BIRTHDAY</div>'
+    +'<div class="dc-pair"><div class="dc-name">Michael Bloomberg</div><div class="dc-date">February 14</div></div>'
+    +'<div class="dc-pair"><div class="dc-name">Stephen Schwarzman</div><div class="dc-date">February 14</div></div>'
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" id="btn-real" onclick="next()" disabled>See the full picture →</button></div>';
+}
+function revealRich(){
+  var btn=document.getElementById('rich-btn');
+  if(btn){btn.classList.add('tapped');btn.disabled=true;}
+  showEl('rich-reveal');
+  enableBtn('btn-real');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F19 — PROBABILITY TABLE
+   ═══════════════════════════════════════════════════════════ */
+function fTable(){
+  var rows=[
+    {n:5,p:'2.7%',cls:''},
+    {n:10,p:'11.7%',cls:''},
+    {n:15,p:'25.3%',cls:''},
+    {n:20,p:'41.1%',cls:''},
+    {n:23,p:'50.7%',cls:'hl-yellow',tag:'> 50%'},
+    {n:30,p:'70.6%',cls:''},
+    {n:40,p:'89.1%',cls:''},
+    {n:45,p:'94.1%',cls:'hl-mint',tag:'Presidents'},
+    {n:50,p:'97.0%',cls:''},
+    {n:57,p:'99.0%',cls:''},
+    {n:70,p:'99.9%',cls:'hl-peach',tag:'Near certain'}
+  ];
+  var h='<div class="eyebrow">THE FULL PICTURE</div>'
+    +'<table class="prob-table">'
+    +'<tr><th>People</th><th>P(shared)</th></tr>';
+  for(var i=0;i<rows.length;i++){
+    var r=rows[i];
+    h+='<tr class="'+r.cls+'"><td>'+r.n+'</td><td>'+r.p+(r.tag?' <span class="tag">'+r.tag+'</span>':'')+'</td></tr>';
+  }
+  h+='</table>';
+  h+='<div class="nav-row"><button class="btn" onclick="next()">Next →</button></div>';
+  return h;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F20 — CONNECTIONS VISUAL
+   ═══════════════════════════════════════════════════════════ */
+function fFast(){
+  /* 5-person web */
+  var svg5='<svg viewBox="0 0 120 120" style="width:100%;max-width:100px;height:100px;display:block;margin:0 auto;">';
+  var pts5=[];
+  for(var i=0;i<5;i++){var a=-Math.PI/2+2*Math.PI*i/5;pts5.push({x:Math.round(60+40*Math.cos(a)),y:Math.round(60+40*Math.sin(a))});}
+  for(var i=0;i<5;i++)for(var j=i+1;j<5;j++)
+    svg5+='<line x1="'+pts5[i].x+'" y1="'+pts5[i].y+'" x2="'+pts5[j].x+'" y2="'+pts5[j].y+'" stroke="var(--sky)" stroke-width="1" opacity="0.5"/>';
+  for(var i=0;i<5;i++) svg5+='<circle cx="'+pts5[i].x+'" cy="'+pts5[i].y+'" r="6" fill="var(--ink)"/>';
+  svg5+='</svg>';
+
+  /* 23-person web */
+  var svg23='<svg viewBox="0 0 120 120" style="width:100%;max-width:100px;height:100px;display:block;margin:0 auto;">';
+  var pts23=[];
+  for(var i=0;i<23;i++){var a=-Math.PI/2+2*Math.PI*i/23;pts23.push({x:Math.round(60+45*Math.cos(a)),y:Math.round(60+45*Math.sin(a))});}
+  for(var i=0;i<23;i++)for(var j=i+1;j<23;j++)
+    svg23+='<line x1="'+pts23[i].x+'" y1="'+pts23[i].y+'" x2="'+pts23[j].x+'" y2="'+pts23[j].y+'" stroke="var(--sky)" stroke-width="0.3" opacity="0.3"/>';
+  for(var i=0;i<23;i++) svg23+='<circle cx="'+pts23[i].x+'" cy="'+pts23[i].y+'" r="3" fill="var(--ink)"/>';
+  svg23+='</svg>';
+
+  return '<div class="eyebrow">WHY IT GROWS SO FAST</div>'
+    +'<div class="title">Connections explode.</div>'
+    +'<div class="compare-row">'
+    +'<div class="compare-col sky"><div class="cc-label">5 PEOPLE</div>'+svg5+'</div>'
+    +'<div class="compare-col orange"><div class="cc-label">23 PEOPLE</div>'+svg23+'</div>'
+    +'</div>'
+    +'<table class="prob-table">'
+    +'<tr><th>People</th><th>Pairs</th><th>Trios</th><th>Total</th></tr>'
+    +'<tr><td>4</td><td>6</td><td>4</td><td>11</td></tr>'
+    +'<tr><td>5</td><td>10</td><td>10</td><td>26</td></tr>'
+    +'<tr><td>6</td><td>15</td><td>20</td><td>57</td></tr>'
+    +'<tr class="hl-yellow"><td>23</td><td>253</td><td>1771</td><td>thousands</td></tr>'
+    +'</table>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">Next →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CLOSE 1 (COMPARE)
+   ═══════════════════════════════════════════════════════════ */
+function fClose1(){
+  return '<div class="eyebrow">THE ANSWER</div>'
+    +'<div class="title">Your gut vs. the math.</div>'
+    +'<div class="compare-row">'
+    +'<div class="compare-col sky"><div class="cc-label">YOUR GUESS</div><div class="cc-val">'+guess+'</div></div>'
+    +'<div class="compare-col orange"><div class="cc-label">ACTUAL</div><div class="cc-val">Over 94%</div></div>'
+    +'</div>'
+    +'<div class="dark-card">'
+    +'<div class="dc-label">REAL SHARED BIRTHDAYS</div>'
+    +'<div class="dc-pair"><div class="dc-name">Polk &amp; Harding</div><div class="dc-date">November 2</div></div>'
+    +'<div class="dc-pair"><div class="dc-name">Bloomberg &amp; Schwarzman</div><div class="dc-date">February 14</div></div>'
+    +'</div>'
+    +'<div class="nav-row"><button class="btn" onclick="next()">The takeaway →</button></div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   F24 — CLOSE 2 (FINAL)
+   ═══════════════════════════════════════════════════════════ */
+function fClose2(){
+  return '<div class="eyebrow">TAKEAWAY</div>'
+    +'<div class="body">Your brain sees 45 people. The math sees 990 pairs, thousands of trios, and billions of groups. That\'s the gap between intuition and probability.</div>'
+    +'<div class="callout dark">'
+    +'<strong>23 people</strong> → 50%+<br>'
+    +'<strong>45 people</strong> → 94%+<br>'
+    +'<strong>70 people</strong> → 99.9%'
+    +'</div>'
+    +'<div class="try-card">'
+    +'<div class="tc-emoji">🎂</div>'
+    +'<div class="tc-title">Try it yourself</div>'
+    +'<div class="tc-body">Pick 23+ people and collect their birthdays. You\'ll almost certainly find a match.</div>'
+    +'</div>'
+    +'<div class="callout" style="text-align:center;font-size:clamp(15px,4vw,18px);">'
+    +'Probability doesn\'t care what feels right.<br>It counts what\'s possible.'
+    +'</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FRAME ARRAY + INIT
+   ═══════════════════════════════════════════════════════════ */
+var FRAMES=[
+  fIntro,          // 0
+  fHook,           // 1
+  fGuess,          // 2
+  fBridge,         // 3
+  fPairs4,         // 4
+  fTrios4,         // 5
+  fQuad4,          // 6
+  fPairs5,         // 7
+  fTrios5,         // 8
+  fQuad5,          // 9
+  fQuint5,         // 10
+  fExplode,        // 11
+  fNudge,          // 12
+  fP1Safe,         // 13
+  fP1Total,        // 14
+  fP2Safe,         // 15
+  fP2Total,        // 16
+  fSummary,        // 17
+  fProbIntro,      // 18
+  fWhyMul,         // 19
+  fFavCombos,      // 20
+  fTotalCombos,    // 21
+  fProb2,          // 22
+  fP3Choices,      // 23
+  fP3Prob,         // 24
+  fP4Choices,      // 25
+  fP4Prob,         // 26
+  fPattern,        // 27
+  fSim,            // 28
+  fProof,          // 29
+  fReal,           // 30
+  fTable,          // 31
+  fFast,           // 32
+  fScenarios,      // 33
+  fFieldsEstimate, // 34
+  fFieldsReveal,   // 35
+  fClose1,         // 36
+  fClose2          // 37
+];
+
+go(0);
+</script>
+</body>
+</html>
